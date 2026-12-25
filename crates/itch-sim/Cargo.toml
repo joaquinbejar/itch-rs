@@ -14,7 +14,7 @@ categories.workspace   = true
 itch-protocol = { workspace = true }
 itch-source   = { workspace = true }
 futures       = { workspace = true }
-rand          = "0.9"
+rand          = "0.10"
 
 [dev-dependencies]
 itch-book     = { path = "../itch-book", version = "0.2.0" }
