@@ -63,6 +63,8 @@ macro_rules! enum_alpha {
         $(#[$enum_meta])*
         #[repr(u8)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+        #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
         pub enum $name {
             $(
                 $(#[$var_meta])*

@@ -16,6 +16,8 @@
 /// key for per-symbol state.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct StockLocate(u16);
 
 impl StockLocate {
@@ -40,6 +42,8 @@ impl StockLocate {
 /// Opaque NASDAQ-internal id (2 bytes, big-endian on the wire).
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct TrackingNumber(u16);
 
 impl TrackingNumber {
@@ -67,6 +71,8 @@ impl TrackingNumber {
 /// the order index of an order-book reconstruction layer.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct OrderReference(u64);
 
 impl OrderReference {
@@ -94,6 +100,8 @@ impl OrderReference {
 /// match number directly.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct MatchNumber(u64);
 
 impl MatchNumber {
@@ -118,6 +126,8 @@ impl MatchNumber {
 /// Quantity in shares (4 bytes, big-endian).
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct Shares(u32);
 
 impl Shares {
@@ -143,6 +153,8 @@ impl Shares {
 /// wire; stored in u64 with the high two bytes always zero).
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct Timestamp(u64);
 
 /// Reasons a `Timestamp::try_new` can reject the input.
@@ -281,6 +293,24 @@ impl Stock {
     }
 }
 
+#[cfg(feature = "serde")]
+impl serde::Serialize for Stock {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let s = self
+            .as_str()
+            .map_err(|e| serde::ser::Error::custom(format!("invalid UTF-8 in Stock: {e}")))?;
+        serializer.serialize_str(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Stock {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s: String = serde::Deserialize::deserialize(deserializer)?;
+        Ok(Self::new(&s))
+    }
+}
+
 /// 4-byte ASCII broker code (MPID), right-padded with `0x20`.
 ///
 /// `Default` returns an all-space buffer.
@@ -343,10 +373,30 @@ impl Mpid {
     }
 }
 
+#[cfg(feature = "serde")]
+impl serde::Serialize for Mpid {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let s = self
+            .as_str()
+            .map_err(|e| serde::ser::Error::custom(format!("invalid UTF-8 in Mpid: {e}")))?;
+        serializer.serialize_str(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Mpid {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s: String = serde::Deserialize::deserialize(deserializer)?;
+        Ok(Self::new(&s))
+    }
+}
+
 /// Fixed-point price with 4 decimal places (4 bytes u32 on the
 /// wire; decimal value = `wire / 10_000`).
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct Price4(u32);
 
 impl Price4 {
@@ -396,6 +446,8 @@ impl Price4 {
 /// prices.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct Price8(u64);
 
 impl Price8 {

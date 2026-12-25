@@ -16,11 +16,14 @@ members = [
     "crates/itch-conformance",
     "crates/itch-book",
     "crates/itch-orderbook",
+    "crates/itch-sim",
+    "crates/itch-arrow",
+    "crates/itch-cli",
     "crates/itch-rs",
 ]
 
 [workspace.package]
-version       = "0.1.2"
+version       = "0.2.0"
 edition       = "2024"
 rust-version  = "1.94"
 license       = "MIT OR Apache-2.0"
@@ -40,14 +43,14 @@ tracing       = "0.1"
 # Internal crates — promoted to 1.0 (#42, #44): itch-protocol,
 # itch-tcp, itch-soup, itch-mold, itch-rs (meta). The remainder
 # stay on 0.x for now and ship 1.0 in a later coordinated release.
-itch-protocol    = { path = "crates/itch-protocol",    version = "1.0" }
-itch-tcp         = { path = "crates/itch-tcp",         version = "1.0" }
-itch-soup        = { path = "crates/itch-soup",        version = "1.0" }
-itch-mold        = { path = "crates/itch-mold",        version = "1.0" }
-itch-compressed  = { path = "crates/itch-compressed",  version = "0.1.0" }
-itch-source      = { path = "crates/itch-source",      version = "0.1.0" }
-itch-conformance = { path = "crates/itch-conformance", version = "0.1.0" }
-itch-book        = { path = "crates/itch-book",        version = "0.1.0" }
+itch-protocol    = { path = "crates/itch-protocol",    version = "1.1" }
+itch-tcp         = { path = "crates/itch-tcp",         version = "1.1" }
+itch-soup        = { path = "crates/itch-soup",        version = "1.1" }
+itch-mold        = { path = "crates/itch-mold",        version = "1.1" }
+itch-compressed  = { path = "crates/itch-compressed",  version = "0.2.0" }
+itch-source      = { path = "crates/itch-source",      version = "0.2.0" }
+itch-conformance = { path = "crates/itch-conformance", version = "0.2.0" }
+itch-book        = { path = "crates/itch-book",        version = "0.2.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

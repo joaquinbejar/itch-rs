@@ -1,0 +1,36 @@
+[package]
+name        = "itch-cli"
+description = "All-in-one CLI and live ratatui TUI for NASDAQ TotalView-ITCH 5.0 captures and streams"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[[bin]]
+name = "itch"
+path = "src/main.rs"
+
+[dependencies]
+itch-protocol = { path = "../itch-protocol", version = "1.1", features = ["serde"] }
+itch-replay   = { path = "../itch-replay", version = "0.2.0" }
+itch-book     = { workspace = true }
+itch-sim      = { path = "../itch-sim", version = "0.2.0" }
+itch-arrow    = { path = "../itch-arrow", version = "0.2.0" }
+itch-tcp      = { workspace = true }
+clap          = { version = "4.6", features = ["derive"] }
+serde_json    = "1"
+tokio         = { workspace = true, features = ["rt-multi-thread", "macros", "time", "sync"] }
+futures       = { workspace = true }
+ratatui       = "0.29"
+crossterm     = "0.28"
+thiserror     = { workspace = true }
+
+[dev-dependencies]
+tempfile      = "3"
+
+[lints]
+workspace = true

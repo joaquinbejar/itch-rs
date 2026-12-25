@@ -1,147 +1,118 @@
 # itch-rs
 
-A small, idiomatic Rust client/server implementation of the
-**NASDAQ TotalView-ITCH 5.0** market-data protocol.
+A production-grade, modular Rust ecosystem for the **NASDAQ TotalView-ITCH 5.0**
+market-data protocol — distributed as **à la carte crates**, zero `unsafe` across
+the entire workspace, and ~1.5–2.5 ns/message wire-codec latency.
 
-> ITCH is a one-way binary feed that describes everything happening on the
-> NASDAQ order book: orders being added, executed, cancelled, replaced; trades
-> printing; cross sessions clearing; system-wide circuit breakers; and so on.
+> ITCH is a one-way binary feed describing every event on the NASDAQ order book:
+> orders added, executed, cancelled, replaced; trades printing; cross sessions
+> clearing; circuit breakers; imbalance indicators; and more.
 
-## Layout
+## Workspace Layout (19 crates)
 
-```
-itch-rs/
-├── Cargo.toml                 # workspace
-└── crates/
-    ├── itch-protocol/         # pure types + binary codec, no I/O
-    ├── itch-tcp/              # length-prefix TCP framing (demos)
-    ├── itch-server/           # demo bin: replays a synthetic session
-    └── itch-client/           # demo bin: prints decoded messages
-```
+| Layer | Crate | Purpose |
+|---|---|---|
+| **Core Protocol** | [`itch-protocol`](crates/itch-protocol) | All 20 ITCH 5.0 messages, strong newtypes, closed-set enums, zero-alloc binary codec, optional `serde` feature |
+| **Transports** | [`itch-tcp`](crates/itch-tcp) | Length-prefixed TCP framing over `tokio_util::codec` (`Stream` + `Sink`) |
+| | [`itch-soup`](crates/itch-soup) | Production SoupBinTCP 3.00 unicast client & server (login, heartbeat, sequence-resume reconnect) |
+| | [`itch-mold`](crates/itch-mold) | Production MoldUDP64 V1.00 multicast receiver, publisher, gap recovery & request server |
+| | [`itch-compressed`](crates/itch-compressed) | NASDAQ "Compressed via SoupBinTCP" zstd stream wrapper |
+| **Data Sources** | [`itch-source`](crates/itch-source) | `MessageSource`, `SeqStore`, `SubscriptionPolicy` traits + built-in adapters |
+| | [`itch-source-redis`](crates/itch-source-redis) | Distributed `RedisSeqStore` backend |
+| | [`itch-source-postgres`](crates/itch-source-postgres) | Durable `PostgresSeqStore` backend |
+| | [`itch-source-kafka`](crates/itch-source-kafka) | Upstream `KafkaSource` consumer |
+| **Order Book & Analytics** | [`itch-book`](crates/itch-book) | L2 & FIFO-strict L3 order-book reconstruction, `BookManager`, OHLCV, VWAP/TWAP, microprice, OBI, time/volume/tick bars |
+| | [`itch-orderbook`](crates/itch-orderbook) | Bridge adapter between `OrderBook-rs` and ITCH 5.0 |
+| **Replay & Simulation** | [`itch-replay`](crates/itch-replay) | Zero-alloc `.itch` capture reader & writer (Glimpse + Raw) with transparent `.gz` / `.zst` streaming |
+| | [`itch-sim`](crates/itch-sim) | Deterministic, FIFO-compliant multi-symbol stochastic market simulator (`MessageSource` + `Iterator`) |
+| **Data Science** | [`itch-arrow`](crates/itch-arrow) | Columnar Apache Arrow `RecordBatch` & Zstd-compressed Parquet exporter (Polars / DuckDB ready) |
+| **QA & Meta** | [`itch-conformance`](crates/itch-conformance) | Reusable ITCH 5.0 / SoupBinTCP / MoldUDP64 conformance vectors |
+| | [`itch-rs`](crates/itch-rs) | Convenience meta-crate with feature-gated re-exports |
+| **CLI, TUI & Demos** | [`itch-cli`](crates/itch-cli) (`itch`) | All-in-one CLI (`sim`, `inspect`, `filter`, `convert`, `book`) + live `ratatui` market terminal (`tui`) |
+| | [`itch-server`](crates/itch-server) | Pluggable publisher supporting `--transport tcp|soup|mold` and `--source iterator|replay-glimpse|replay-raw` |
+| | [`itch-client`](crates/itch-client) | Subscriber supporting `--transport tcp|soup|mold` |
 
-The split mirrors the layered design of the protocol itself:
+## Quick Start
 
-| Layer                | Crate            | Knows about                              |
-|----------------------|------------------|------------------------------------------|
-| Domain (messages)    | `itch-protocol`  | Bytes ⇆ structs                          |
-| Framing & I/O (demo) | `itch-tcp`       | TcpStream, futures Stream/Sink           |
-| Application          | `itch-server`,   | Business logic: session replay, printing |
-|                      | `itch-client`    |                                          |
-
-Production transports — `itch-soup` (SoupBinTCP 3.00 unicast) and
-`itch-mold` (MoldUDP64 V1.00 multicast) — are siblings of `itch-tcp`
-landing in v0.3. They never depend on each other; consumers pick the
-one they need.
-
-`itch-protocol` is `no_std`-friendly in spirit (we only use `std` for `Error`
-plumbing) and has zero async dependencies. You could reuse it to read a `.itch`
-capture file or to write a feed handler for a different transport.
-
-## Design choices
-
-1. **Domain modeling first.** Every ITCH primitive — `Stock`, `OrderReference`,
-   `Price4`, `Timestamp`, `Mpid`, ... — is a Rust newtype, and every closed set
-   of one-byte ASCII codes is an `enum`. The codec validates once at decode
-   time so the rest of your program can rely on the type system.
-
-2. **Transport abstracted by trait composition, not a custom trait.** Our
-   `ItchCodec` plugs into `tokio_util::codec::Framed`, which already implements
-   `futures::Stream<Item = Result<Message, _>>` and `futures::Sink<Message>`.
-   Code that consumes/produces ITCH messages can be generic over those two
-   traits and works equally well over TCP today or MoldUDP64 tomorrow.
-
-3. **Length-prefixed framing on TCP.** Each message is preceded by a 2-byte
-   big-endian length (the same convention used by SoupBinTCP and MoldUDP64 to
-   carry the inner ITCH payload), so wire captures are easy to reason about.
-
-4. **Bounded buffering.** The codec rejects any frame larger than
-   `MAX_MESSAGE_LEN` (1 KiB), which is plenty above the largest ITCH 5.0
-   message (50 bytes) but caps memory if a peer sends garbage.
-
-## Quick start
+### 1. All-in-One CLI & Live Terminal (`itch`)
 
 ```bash
-# Build everything
-cargo build
+# Generate a realistic 50,000-message multi-symbol NASDAQ capture
+cargo run -p itch-cli -- sim --out sample.itch --count 50000
 
-# Run all unit + roundtrip tests
-cargo test
+# Inspect message distribution, throughput, and top symbols (.itch, .gz, .zst)
+cargo run -p itch-cli -- inspect sample.itch
 
-# Terminal A — start the demo server
-cargo run -p itch-server
+# Filter to specific symbols & message types
+cargo run -p itch-cli -- filter sample.itch --symbols AAPL,NVDA --types R,A,E,P --out aapl_nvda.itch
 
-# Terminal B — connect with the demo client
-cargo run -p itch-client
+# Convert to JSONL, CSV, or Zstd-compressed Apache Parquet (ready for DuckDB / Polars)
+cargo run -p itch-cli -- convert sample.itch --to parquet --out sample.parquet
+cargo run -p itch-cli -- convert sample.itch --to jsonl   --out sample.jsonl
+
+# Reconstruct L2 order books + spread, microprice, OBI, VWAP, TWAP, OHLCV
+cargo run -p itch-cli -- book sample.itch --symbol AAPL --depth 10
+
+# Launch the live interactive ratatui Order Book & Trade Tape terminal!
+cargo run -p itch-cli -- tui
+# Or replay a capture / attach to a live TCP feed:
+cargo run -p itch-cli -- tui --file sample.itch --rate 500
+cargo run -p itch-cli -- tui --tcp 127.0.0.1:9100
 ```
 
-You should see something like this in terminal B:
-
-```
-[ 32400000000000 ns] S system_event       code=StartOfMessages
-[ 32400001000000 ns] S system_event       code=StartOfSystemHours
-[ 32400002000000 ns] R stock_directory    AAPL     cat=NasdaqGlobalSelect status=Normal round_lot=100
-[ 32400003000000 ns] H trading_action     AAPL     state=Trading
-[ 32400004000000 ns] S system_event       code=StartOfMarketHours
-[ 32400005000000 ns] A add_order          ref=1001 Buy    500 AAPL     @ 192.5000
-[ 32400006000000 ns] F add_order_mpid     ref=1002 Sell   300 AAPL     @ 192.5500 mpid=NSDQ
-...
-```
-
-Override the bind / connect address with `ITCH_BIND` and `ITCH_SERVER`:
+### 2. Client / Server Across Transports (`tcp`, `soup`, `mold`)
 
 ```bash
-ITCH_BIND=0.0.0.0:9100   cargo run -p itch-server
-ITCH_SERVER=host:9100    cargo run -p itch-client
+# Terminal A — start server (TCP, SoupBinTCP, or MoldUDP64; synthetic or .itch/.gz/.zst replay)
+cargo run -p itch-server -- --transport tcp
+cargo run -p itch-server -- --transport soup --bind 127.0.0.1:9100
+cargo run -p itch-server -- --transport mold --bind 233.252.0.1:5000 --source replay-glimpse --source-path sample.itch
+
+# Terminal B — subscribe with itch-client
+cargo run -p itch-client -- --transport tcp
+cargo run -p itch-client -- --transport soup --server 127.0.0.1:9100
+cargo run -p itch-client -- --transport mold --server 233.252.0.1:5000 --mold-interface 127.0.0.1
 ```
 
-## Supported messages (ITCH 5.0)
+## Supported Messages (ITCH 5.0)
 
-All 20 message types from the spec are implemented end-to-end (encode +
-decode + roundtrip test):
+All 20 message types from the NASDAQ TotalView-ITCH 5.0 specification are implemented
+end-to-end (encode + decode + golden vectors + property tests + optional `serde`):
 
-| Tag | Name                          | Body |
-|-----|-------------------------------|-----:|
-| `S` | System Event                  |   11 |
-| `R` | Stock Directory               |   38 |
-| `H` | Stock Trading Action          |   24 |
-| `Y` | Reg SHO Restriction           |   19 |
-| `L` | Market Participant Position   |   25 |
-| `V` | MWCB Decline Level            |   34 |
-| `W` | MWCB Status                   |   11 |
-| `K` | IPO Quoting Period Update     |   27 |
-| `A` | Add Order                     |   35 |
-| `F` | Add Order with MPID           |   39 |
-| `E` | Order Executed                |   30 |
-| `C` | Order Executed with Price     |   35 |
-| `X` | Order Cancel                  |   22 |
-| `D` | Order Delete                  |   18 |
-| `U` | Order Replace                 |   34 |
-| `P` | Trade (Non-Cross)             |   43 |
-| `Q` | Cross Trade                   |   39 |
-| `B` | Broken Trade                  |   18 |
-| `I` | NOII                          |   49 |
-| `N` | Retail Price Improvement      |   19 |
+| Tag | Name | Body (B) |
+|---|---|---:|
+| `S` | System Event | 11 |
+| `R` | Stock Directory | 38 |
+| `H` | Stock Trading Action | 24 |
+| `Y` | Reg SHO Restriction | 19 |
+| `L` | Market Participant Position | 25 |
+| `V` | MWCB Decline Level | 34 |
+| `W` | MWCB Status | 11 |
+| `K` | IPO Quoting Period Update | 27 |
+| `A` | Add Order | 35 |
+| `F` | Add Order with MPID | 39 |
+| `E` | Order Executed | 30 |
+| `C` | Order Executed with Price | 35 |
+| `X` | Order Cancel | 22 |
+| `D` | Order Delete | 18 |
+| `U` | Order Replace | 34 |
+| `P` | Trade (Non-Cross) | 43 |
+| `Q` | Cross Trade | 39 |
+| `B` | Broken Trade | 18 |
+| `I` | NOII | 49 |
+| `N` | Retail Price Improvement | 19 |
 
-(Body length excludes the 1-byte type tag.)
+## Design Principles
 
-## What's next
+- **`#![forbid(unsafe_code)]`** enforced workspace-wide.
+- **Zero-allocation wire codec**: `Message::decode` and `Message::encode` allocate nothing on the hot path (~1.5–2.5 ns/msg on Apple M-series).
+- **Fixed-point integer prices**: `Price4` (`u32 / 10⁴`) and `Price8` (`u64 / 10⁸`) stay integer on the hot path.
+- **Strict crate boundaries**: `itch-protocol` has zero I/O or async dependencies; sibling transports (`itch-tcp`, `itch-soup`, `itch-mold`) never depend on each other.
+- **Exhaustive closed-set matching**: no wildcard `_` arms on `Message` or ASCII-coded enums.
 
-- **v0.2 — `itch-source`.** Three traits — `MessageSource` (the feed),
-  `SeqStore` (gap-recovery storage), `SubscriptionPolicy` (warmup) —
-  that let anyone plug a matching engine, capture file, or database
-  behind `itch-server`. See [`docs/ITCH-SOURCE.md`](docs/ITCH-SOURCE.md).
-- **v0.3 — `itch-soup` + `itch-mold`.** Production unicast (SoupBinTCP
-  3.00, with login + heartbeat + sequence-resume) and multicast
-  (MoldUDP64 V1.00, with gap detection and a request server).
-- **v0.5 — `itch-book`.** L2/L3 order-book reconstruction on top of
-  `itch-protocol`. **`itch-replay`** for `.itch` capture files lands
-  in the same milestone.
-
-The full plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+See [`docs/`](docs/README.md) for the full architecture, protocol spec, transport spec, ADRs, benchmarks, and roadmap.
 
 ## Contribution and Contact
-
-If you have any questions, issues, or would like to provide feedback, please feel free to contact the project maintainer:
 
 ### **Contact Information**
 - **Author**: Joaquín Béjar García
