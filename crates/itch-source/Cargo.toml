@@ -1,7 +1,7 @@
 [package]
 name = "itch-source"
 version = "0.1.1"
-edition = "2021"
+edition.workspace = true
 rust-version = "1.86"
 authors = ["Joaquin Bejar <jb@taunais.com>"]
 license = "Apache-2.0"
@@ -29,3 +29,5 @@ default = []
 name = "matching_engine_publisher"
 path = "examples/matching_engine_publisher.rs"
 
+[lints]
+workspace = true

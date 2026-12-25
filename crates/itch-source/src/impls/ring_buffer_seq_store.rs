@@ -195,7 +195,7 @@ impl SeqStore for RingBufferSeqStore {
 mod tests {
     use super::*;
     use crate::testing::assert_seq_store_contract;
-    use itch_protocol::{enums::EventCode, messages::SystemEvent, Header, Message};
+    use itch_protocol::{Header, Message, enums::EventCode, messages::SystemEvent};
 
     fn msg(code: EventCode) -> Message {
         Message::SystemEvent(SystemEvent {

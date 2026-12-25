@@ -31,7 +31,7 @@ use std::time::Duration;
 
 use futures::Stream;
 use itch_protocol::Message;
-use tokio::time::{sleep, Instant, Sleep};
+use tokio::time::{Instant, Sleep, sleep};
 
 use crate::SourceError;
 
@@ -183,8 +183,8 @@ mod tests {
     use crate::{IteratorSource, MessageSource};
     use futures::StreamExt;
     use itch_protocol::{
-        enums::EventCode, messages::SystemEvent, Header, Message, StockLocate, Timestamp,
-        TrackingNumber,
+        Header, Message, StockLocate, Timestamp, TrackingNumber, enums::EventCode,
+        messages::SystemEvent,
     };
     use std::time::Instant as StdInstant;
 

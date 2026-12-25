@@ -64,7 +64,7 @@ mod tests {
     use super::*;
     use crate::MessageSource;
     use futures::StreamExt;
-    use itch_protocol::{enums::EventCode, messages::SystemEvent, Header};
+    use itch_protocol::{Header, enums::EventCode, messages::SystemEvent};
 
     fn msg(code: EventCode) -> Message {
         Message::SystemEvent(SystemEvent {

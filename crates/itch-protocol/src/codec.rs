@@ -1001,7 +1001,7 @@ mod tests {
         // Build a System Event body with a bogus event_code byte 'Z'.
         let mut buf = [0u8; 12];
         buf[0] = b'S'; // tag
-                       // header: 10 zero bytes
+        // header: 10 zero bytes
         buf[11] = b'Z'; // event_code = unknown
         match Message::decode(&buf) {
             Err(ProtocolError::InvalidEnumCode { field, code }) => {

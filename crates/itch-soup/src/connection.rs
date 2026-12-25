@@ -501,10 +501,10 @@ mod tests {
     use crate::{LoginRejectReason, SoupCodec};
     use bytes::{BufMut, BytesMut};
     use futures::SinkExt;
+    use itch_protocol::EventCode;
     use itch_protocol::messages::{Header, SystemEvent};
     use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
-    use itch_protocol::EventCode;
-    use tokio::io::{duplex, AsyncWriteExt, DuplexStream};
+    use tokio::io::{AsyncWriteExt, DuplexStream, duplex};
     use tokio_util::codec::Framed;
 
     fn sample_message() -> Message {

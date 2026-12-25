@@ -21,7 +21,7 @@ use std::process::ExitCode;
 
 use futures::StreamExt;
 use itch_rs::protocol::Message;
-use itch_rs::tcp::{connect, TransportError};
+use itch_rs::tcp::{TransportError, connect};
 
 const DEFAULT_SERVER: &str = "127.0.0.1:9100";
 const PRINT_LIMIT: usize = 5;

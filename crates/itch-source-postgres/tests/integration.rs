@@ -20,8 +20,8 @@ use std::time::Duration;
 use itch_protocol::{
     EventCode, Header, Message, StockLocate, SystemEvent, Timestamp, TrackingNumber,
 };
-use itch_source::testing::assert_seq_store_contract;
 use itch_source::SeqStore;
+use itch_source::testing::assert_seq_store_contract;
 use itch_source_postgres::{PostgresSeqStore, PostgresSeqStoreConfig};
 
 const POSTGRES_ENV: &str = "ITCH_POSTGRES_URL";

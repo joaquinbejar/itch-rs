@@ -32,7 +32,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use futures::StreamExt;
-use itch_soup::{login_with_timeout, SoupConnection, SoupCredentials, SoupError};
+use itch_soup::{SoupConnection, SoupCredentials, SoupError, login_with_timeout};
 use tokio::net::TcpStream;
 use tokio::time::{sleep, timeout};
 

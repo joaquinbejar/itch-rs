@@ -587,10 +587,10 @@ fn cross_check_l2_vs_l3_summary_over_1000_messages() {
                 } else {
                     1.max(target_entry.shares / 2) // partial
                 };
-                if exec == target_entry.shares {
-                    if let Some(pos) = live.iter().position(|r| *r == target) {
-                        live.swap_remove(pos);
-                    }
+                if exec == target_entry.shares
+                    && let Some(pos) = live.iter().position(|r| *r == target)
+                {
+                    live.swap_remove(pos);
                 }
                 if op == 2 {
                     execute(target, exec)

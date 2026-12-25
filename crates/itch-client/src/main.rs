@@ -20,13 +20,13 @@ use std::process::ExitCode;
 
 use clap::{Parser, ValueEnum};
 use futures::StreamExt;
-use itch_protocol::{primitives::Stock, EventCode, Message, Mpid};
+use itch_protocol::{EventCode, Message, Mpid, primitives::Stock};
 use itch_soup::{
     LoginRejectReason, ResilientSoupClient, ResilientSoupConfig, SoupCredentials, SoupError,
 };
-use itch_tcp::{connect, TransportError};
+use itch_tcp::{TransportError, connect};
 use tracing::{error, info, warn};
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt};
 
 const DEFAULT_SERVER: &str = "127.0.0.1:9100";
 const DEFAULT_USERNAME: &str = "user";

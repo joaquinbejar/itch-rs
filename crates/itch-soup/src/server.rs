@@ -662,10 +662,10 @@ async fn handle_subscriber<P, St>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{login, login_with_timeout, SoupConnection, SoupCredentials, SoupError};
+    use crate::{SoupConnection, SoupCredentials, SoupError, login, login_with_timeout};
+    use itch_protocol::EventCode;
     use itch_protocol::messages::{Header, SystemEvent};
     use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
-    use itch_protocol::EventCode;
     use itch_source::{ChannelSource, NullSeqStore, RingBufferSeqStore, StaticPolicy};
     use std::time::Duration;
     use tokio::net::TcpStream;

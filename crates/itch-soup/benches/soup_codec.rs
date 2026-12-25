@@ -7,7 +7,7 @@
 //! `itch-mold` work — see `BENCH.md`.
 
 use bytes::BytesMut;
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use itch_soup::{LoginAccepted, LoginRejectReason, LoginRequest, SoupCodec, SoupPacket};
 use std::hint::black_box;
 use tokio_util::codec::{Decoder, Encoder};

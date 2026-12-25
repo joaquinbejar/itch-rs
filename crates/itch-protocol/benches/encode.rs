@@ -3,7 +3,7 @@
 //! Measures end-to-end encode time on fixed `Message` instances for each
 //! of the 20 ITCH 5.0 message types. Target: < 100 ns per message.
 
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, criterion_group, criterion_main};
 use itch_protocol::*;
 use std::hint::black_box;
 

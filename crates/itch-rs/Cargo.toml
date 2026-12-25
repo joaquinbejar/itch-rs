@@ -34,3 +34,6 @@ required-features = ["tcp"]
 [dev-dependencies]
 tokio   = { workspace = true, features = ["macros", "rt-multi-thread"] }
 futures = { workspace = true }
+
+[lints]
+workspace = true

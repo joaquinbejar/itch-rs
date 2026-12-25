@@ -6,7 +6,7 @@
 //! deferred to a follow-up alongside the matching `itch-soup`
 //! work — see `BENCH.md`.
 
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use itch_mold::{MessageBlock, MoldPacket};
 use std::hint::black_box;
 

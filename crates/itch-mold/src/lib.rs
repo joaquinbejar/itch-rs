@@ -55,28 +55,27 @@ mod receiver;
 mod request_server;
 
 pub use codec::{
-    session_from_str, MessageBlock, MoldPacket, MoldPacketHeader, BLOCK_LEN_PREFIX,
-    DEFAULT_PACKING_MTU, HEADER_LEN, MAX_BLOCK_LEN, MSG_COUNT_END_OF_SESSION, MSG_COUNT_HEARTBEAT,
+    BLOCK_LEN_PREFIX, DEFAULT_PACKING_MTU, HEADER_LEN, MAX_BLOCK_LEN, MSG_COUNT_END_OF_SESSION,
+    MSG_COUNT_HEARTBEAT, MessageBlock, MoldPacket, MoldPacketHeader, session_from_str,
 };
 pub use error::MoldError;
 pub use event::MoldEvent;
 pub use gap_recovery::{
-    GapRecoveryClient, GapRecoveryConfig, GapRecoveryOutcome, DEFAULT_BACKOFF_MAX,
-    DEFAULT_BACKOFF_MIN, DEFAULT_GAP_TIMEOUT, DEFAULT_MAX_RETRIES_PER_SERVER,
-    DEFAULT_REQUEST_TIMEOUT,
+    DEFAULT_BACKOFF_MAX, DEFAULT_BACKOFF_MIN, DEFAULT_GAP_TIMEOUT, DEFAULT_MAX_RETRIES_PER_SERVER,
+    DEFAULT_REQUEST_TIMEOUT, GapRecoveryClient, GapRecoveryConfig, GapRecoveryOutcome,
 };
 pub use publisher::{
-    MoldPublisher, PublisherConfig, DEFAULT_EOS_BURST, DEFAULT_EOS_INTERVAL,
-    DEFAULT_HEARTBEAT_INTERVAL,
+    DEFAULT_EOS_BURST, DEFAULT_EOS_INTERVAL, DEFAULT_HEARTBEAT_INTERVAL, MoldPublisher,
+    PublisherConfig,
 };
 pub use receiver::{
-    MoldConfig, MoldStream, PendingOverflowPolicy, DEFAULT_MAX_PENDING, DEFAULT_SILENCE_DEAD_LINK,
-    DEFAULT_SILENCE_WARNING, RECV_BUFFER_LEN,
+    DEFAULT_MAX_PENDING, DEFAULT_SILENCE_DEAD_LINK, DEFAULT_SILENCE_WARNING, MoldConfig,
+    MoldStream, PendingOverflowPolicy, RECV_BUFFER_LEN,
 };
 pub use request_server::{
-    CachedFrame, MoldRequestServer, RequestClient, RequestResponse, RingBufferSeqStore,
-    DEFAULT_CACHE_CAPACITY, MAX_RESPONSE_FRAMES, REQUEST_FRAME_LEN, RESPONSE_HEADER_LEN,
-    STATUS_END_OF_SESSION, STATUS_HOLE, STATUS_OK,
+    CachedFrame, DEFAULT_CACHE_CAPACITY, MAX_RESPONSE_FRAMES, MoldRequestServer, REQUEST_FRAME_LEN,
+    RESPONSE_HEADER_LEN, RequestClient, RequestResponse, RingBufferSeqStore, STATUS_END_OF_SESSION,
+    STATUS_HOLE, STATUS_OK,
 };
 
 /// Convenience alias used across the receiver / publisher API.

@@ -36,10 +36,10 @@ use std::process::ExitCode;
 
 use clap::{Parser, ValueEnum};
 use itch_source::{
-    canonical_session, IteratorSource, MessageSource, RingBufferSeqStore, StaticPolicy,
+    IteratorSource, MessageSource, RingBufferSeqStore, StaticPolicy, canonical_session,
 };
 use tracing::{error, info};
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt};
 
 const DEFAULT_BIND: &str = "127.0.0.1:9100";
 const DEFAULT_CACHE_SIZE: usize = 65_536;

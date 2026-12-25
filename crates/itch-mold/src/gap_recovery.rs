@@ -367,7 +367,7 @@ use std::future::Future;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codec::{session_from_str, MessageBlock};
+    use crate::codec::{MessageBlock, session_from_str};
     use crate::receiver::MoldConfig;
     use crate::request_server::MoldRequestServer;
     use crate::{MoldEvent, MoldPacket};

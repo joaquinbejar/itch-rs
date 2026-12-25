@@ -15,9 +15,9 @@ pub mod warmup_from_seqstore;
 
 pub use channel::{ChannelSource, UnboundedChannelSource};
 pub use iterator::IteratorSource;
-pub use merge::{merge_by_timestamp, MergeByTimestamp, PendingMessage};
+pub use merge::{MergeByTimestamp, PendingMessage, merge_by_timestamp};
 pub use null_seq_store::NullSeqStore;
-pub use paced::{paced, PacedSource, Pacing};
+pub use paced::{PacedSource, Pacing, paced};
 pub use ring_buffer_seq_store::{RingBufferSeqStore, RingBufferSeqStoreError};
 pub use tee::Tee;
 pub use warmup_from_seqstore::WarmupFromSeqStore;

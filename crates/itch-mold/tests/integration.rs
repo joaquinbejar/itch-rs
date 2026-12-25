@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use futures::stream::{self, StreamExt};
 use itch_mold::{
-    session_from_str, CachedFrame, GapRecoveryClient, GapRecoveryConfig, MoldConfig, MoldEvent,
-    MoldPublisher, MoldRequestServer, MoldStream, PublisherConfig,
+    CachedFrame, GapRecoveryClient, GapRecoveryConfig, MoldConfig, MoldEvent, MoldPublisher,
+    MoldRequestServer, MoldStream, PublisherConfig, session_from_str,
 };
 use itch_protocol::{
     AddOrder, Header, Message, OrderReference, Price4, Shares, Side, Stock, StockLocate, Timestamp,
