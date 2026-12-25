@@ -14,7 +14,7 @@ categories.workspace   = true
 itch-protocol = { workspace = true }
 thiserror     = { workspace = true }
 arrow-array   = "54"
-arrow-schema  = "54"
+arrow-schema  = "59"
 parquet       = { version = "54", default-features = false, features = ["arrow", "zstd"] }
 
 [dev-dependencies]
