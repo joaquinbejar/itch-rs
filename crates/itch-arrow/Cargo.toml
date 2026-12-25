@@ -1,0 +1,25 @@
+[package]
+name        = "itch-arrow"
+description = "Apache Arrow RecordBatch and Parquet exporter for NASDAQ TotalView-ITCH 5.0 streams"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[dependencies]
+itch-protocol = { workspace = true }
+thiserror     = { workspace = true }
+arrow-array   = "54"
+arrow-schema  = "54"
+parquet       = { version = "54", default-features = false, features = ["arrow", "zstd"] }
+
+[dev-dependencies]
+itch-sim      = { path = "../itch-sim", version = "0.2.0" }
+tempfile      = "3"
+
+[lints]
+workspace = true

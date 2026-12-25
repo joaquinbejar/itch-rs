@@ -20,6 +20,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, ValueEnum};
 use futures::StreamExt;
+use itch_mold::{MoldConfig, MoldError, MoldEvent, MoldStream};
 use itch_protocol::{EventCode, Message, Mpid, primitives::Stock};
 use itch_soup::{
     LoginRejectReason, ResilientSoupClient, ResilientSoupConfig, SoupCredentials, SoupError,
@@ -43,8 +44,6 @@ enum Transport {
     /// SoupBinTCP 3.00 (production unicast, `itch-soup`).
     Soup,
     /// MoldUDP64 V1.00 (production multicast, `itch-mold`).
-    /// Currently a stub — returns an error until the
-    /// `MoldStream` lands (issue #21).
     Mold,
 }
 
@@ -70,6 +69,11 @@ struct Args {
     /// SoupBinTCP `Login Request` password (`--transport soup` only).
     #[arg(long, default_value = DEFAULT_PASSWORD)]
     soup_password: String,
+
+    /// Optional local IPv4 interface for joining the MoldUDP64
+    /// multicast group (`--transport mold` only, e.g. `127.0.0.1`).
+    #[arg(long)]
+    mold_interface: Option<std::net::Ipv4Addr>,
 }
 
 /// Format a single ITCH message as one human-readable line.
@@ -387,21 +391,81 @@ async fn run_soup(server: &str, username: &str, password: &str) -> ExitCode {
     }
 }
 
-/// Stub for `--transport mold` until `MoldStream` lands (issue #21).
-fn run_mold() -> ExitCode {
-    ExitCode::from(mold_not_available_code())
-}
+/// Stream loop for `--transport mold`.
+async fn run_mold(server: &str, interface: Option<std::net::Ipv4Addr>) -> ExitCode {
+    let addr: std::net::SocketAddr = match server.parse() {
+        Ok(a) => a,
+        Err(err) => {
+            error!(?err, addr = %server, "invalid SocketAddr for MoldUDP64");
+            return ExitCode::from(2);
+        }
+    };
+    let mut cfg = MoldConfig::new(addr);
+    cfg.interface = interface;
+    let mut stream = match MoldStream::join(cfg).await {
+        Ok(s) => s,
+        Err(err) => {
+            error!(?err, addr = %server, "failed to join MoldUDP64 multicast group");
+            return ExitCode::from(2);
+        }
+    };
+    info!(addr = %server, transport = "mold", "joined MoldUDP64 stream");
 
-/// Numeric exit code returned by [`run_mold`]. Lifted to its own
-/// helper so the unit test can compare against a concrete `u8`
-/// (`ExitCode` does not implement `PartialEq`).
-#[cold]
-fn mold_not_available_code() -> u8 {
-    error!(
-        "MoldUDP64 receiver is not yet available — tracking issue #21 \
-         (use `--transport tcp` or `--transport soup` in the meantime)"
-    );
-    1
+    loop {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {
+                info!("ctrl-c received; leaving MoldUDP64 group");
+                return ExitCode::SUCCESS;
+            }
+            next = stream.next() => {
+                match next {
+                    Some(Ok(MoldEvent::Message { message, .. })) => {
+                        let line = fmt_message(&message);
+                        match write_line(&line) {
+                            Ok(true) => {}
+                            Ok(false) => {
+                                info!("stdout closed by peer; exiting");
+                                return ExitCode::SUCCESS;
+                            }
+                            Err(err) => {
+                                error!(?err, "stdout write failed");
+                                return ExitCode::from(4);
+                            }
+                        }
+                        if matches!(message, Message::SystemEvent(s) if s.event_code == EventCode::EndOfMessages) {
+                            info!("publisher signaled end of messages");
+                            return ExitCode::SUCCESS;
+                        }
+                    }
+                    Some(Ok(MoldEvent::Heartbeat { next_seq })) => {
+                        tracing::debug!(next_seq, "mold heartbeat");
+                    }
+                    Some(Ok(MoldEvent::Gap { from, to })) => {
+                        warn!(from, to, "mold sequence gap detected");
+                    }
+                    Some(Ok(MoldEvent::EndOfSession { next_seq })) => {
+                        info!(next_seq, "publisher signaled end of session");
+                        return ExitCode::SUCCESS;
+                    }
+                    Some(Ok(_)) => {}
+                    Some(Err(MoldError::Protocol(err))) => {
+                        warn!(?err, "bad inner ITCH frame; continuing");
+                    }
+                    Some(Err(MoldError::PeerSilent(elapsed))) => {
+                        warn!(?elapsed, "mold peer silent timeout; continuing to listen");
+                    }
+                    Some(Err(err)) => {
+                        error!(?err, "mold stream error");
+                        return ExitCode::from(3);
+                    }
+                    None => {
+                        info!("mold stream ended");
+                        return ExitCode::SUCCESS;
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[tokio::main]
@@ -423,7 +487,7 @@ async fn main() -> ExitCode {
     match args.transport {
         Transport::Tcp => run_tcp(&server).await,
         Transport::Soup => run_soup(&server, &args.soup_username, &args.soup_password).await,
-        Transport::Mold => run_mold(),
+        Transport::Mold => run_mold(&server, args.mold_interface).await,
     }
 }
 
@@ -498,10 +562,19 @@ mod tests {
     }
 
     #[test]
-    fn mold_transport_returns_failure_exit_code() {
-        // The stub branch returns exit code 1 ("mold not yet
-        // available"). Tested via the lifted `u8` helper because
-        // `ExitCode` itself does not implement `PartialEq`.
-        assert_eq!(mold_not_available_code(), 1);
+    fn mold_interface_flag_parses_ipv4() {
+        let args = Args::try_parse_from([
+            "itch-client",
+            "--transport",
+            "mold",
+            "--mold-interface",
+            "127.0.0.1",
+        ])
+        .expect("parse");
+        assert_eq!(args.transport, Transport::Mold);
+        assert_eq!(
+            args.mold_interface,
+            Some(std::net::Ipv4Addr::new(127, 0, 0, 1))
+        );
     }
 }

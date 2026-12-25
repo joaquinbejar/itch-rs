@@ -75,12 +75,17 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod analytics;
 pub mod book;
 pub mod error;
 pub mod l3;
 pub mod manager;
 pub mod ohlcv;
 
+pub use analytics::{
+    BarAggregator, BarRule, BookMetrics, CompletedBar, VwapAccumulator, VwapStats, depth_notional,
+    depth_shares, imbalance_depth, weighted_mid,
+};
 pub use book::{L2Book, OrderEntry};
 pub use error::BookError;
 pub use l3::{L3Book, L3OrderEntry};

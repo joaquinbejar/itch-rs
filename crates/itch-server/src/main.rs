@@ -3,12 +3,14 @@
 //! Thin glue layer per ADR-0012 (`docs/ITCH-SOURCE.md` §6).
 //! Wires a pluggable `MessageSource`, a durable `SeqStore` for
 //! retransmission, a `SubscriptionPolicy` for warmup, and a
-//! runtime-selectable transport (tcp / soup / mold) into a single
-//! publisher.
+//! runtime-selectable transport (`tcp` / `soup` / `mold`) into a
+//! single publisher.
 //!
 //! On startup, binds a listener (default `127.0.0.1:9100`,
 //! override via `--bind ADDR` or `ITCH_BIND` env var) and serves
-//! clients with a configurable message source.
+//! clients with a configurable message source (`iterator`,
+//! `replay-glimpse`, or `replay-raw`, including transparent `.gz`
+//! and `.zst` decompression).
 //!
 //! # Examples
 //!
@@ -22,27 +24,36 @@
 //! cargo run -p itch-server -- --bind 0.0.0.0:9100 --transport soup
 //! ```
 //!
-//! Legacy env vars still work:
+//! Replaying a compressed `.itch.gz` capture over MoldUDP64:
 //! ```bash
-//! ITCH_BIND=192.168.1.100:9100 cargo run -p itch-server
+//! cargo run -p itch-server -- --bind 233.252.0.1:5000 --transport mold \
+//!     --source replay-glimpse --source-path sample.itch.gz
 //! ```
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
 use std::env;
+use std::io::Read;
 use std::net::SocketAddr;
+use std::pin::Pin;
 use std::process::ExitCode;
+use std::task::{Context, Poll};
 
 use clap::{Parser, ValueEnum};
+use futures::Stream;
+use itch_mold::{MoldPublisher, PublisherConfig, session_from_str};
+use itch_protocol::Message;
+use itch_replay::{CaptureFormat, MessageIterator, open_file};
 use itch_source::{
-    IteratorSource, MessageSource, RingBufferSeqStore, StaticPolicy, canonical_session,
+    IteratorSource, MessageSource, RingBufferSeqStore, SourceError, StaticPolicy, canonical_session,
 };
 use tracing::{error, info};
 use tracing_subscriber::{EnvFilter, fmt};
 
 const DEFAULT_BIND: &str = "127.0.0.1:9100";
 const DEFAULT_CACHE_SIZE: usize = 65_536;
+const DEFAULT_MOLD_SESSION: &str = "ITCH000001";
 
 /// Transport kind selected on the CLI.
 ///
@@ -55,30 +66,44 @@ enum Transport {
     /// SoupBinTCP 3.00 (production unicast, `itch-soup`).
     Soup,
     /// MoldUDP64 V1.00 (production multicast, `itch-mold`).
-    /// Currently a stub — returns an error until the
-    /// `MoldPublisher` lands (issue #25).
     Mold,
 }
 
 /// Source kind selected on the CLI.
-#[derive(Clone, Copy, Debug, ValueEnum)]
+#[derive(Clone, Copy, Debug, ValueEnum, PartialEq, Eq)]
 enum SourceKind {
     /// Wrap the canonical synthetic session via `IteratorSource`.
     Iterator,
-    /// `.itch` Glimpse-format file replay (lands with `itch-replay`
-    /// in v0.5).
+    /// `.itch` Glimpse-format file replay (supports `.gz` / `.zst`).
     ReplayGlimpse,
-    /// Raw `.itch` capture file replay (lands with `itch-replay`
-    /// in v0.5).
+    /// Raw `.itch` capture file replay (supports `.gz` / `.zst`).
     ReplayRaw,
+}
+
+/// Adapter that exposes an `itch-replay` [`MessageIterator`] as an
+/// `itch-source` [`MessageSource`].
+struct ReplayMessageSource {
+    iter: MessageIterator<Box<dyn Read + Send>>,
+}
+
+impl Stream for ReplayMessageSource {
+    type Item = Result<Message, SourceError>;
+
+    fn poll_next(mut self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        match self.iter.next() {
+            Some(Ok(msg)) => Poll::Ready(Some(Ok(msg))),
+            Some(Err(err)) => Poll::Ready(Some(Err(SourceError::Backend(Box::new(err))))),
+            None => Poll::Ready(None),
+        }
+    }
 }
 
 /// ITCH 5.0 publisher CLI arguments.
 #[derive(Parser)]
 #[command(about = "ITCH 5.0 publisher (thin glue over itch-source + a switchable transport)")]
 struct Args {
-    /// Bind address. Defaults to `127.0.0.1:9100` (also honored
-    /// via the `ITCH_BIND` env var for backward compat).
+    /// Bind address (or multicast destination for `--transport mold`).
+    /// Defaults to `127.0.0.1:9100` (also honored via `ITCH_BIND`).
     #[arg(long)]
     bind: Option<String>,
 
@@ -92,7 +117,7 @@ struct Args {
     source: SourceKind,
 
     /// Path to the source file (required for `replay-glimpse` /
-    /// `replay-raw`).
+    /// `replay-raw`; `.gz` and `.zst` are decompressed automatically).
     #[arg(long)]
     source_path: Option<String>,
 
@@ -100,6 +125,10 @@ struct Args {
     /// retransmission). Default 65 536.
     #[arg(long, default_value_t = DEFAULT_CACHE_SIZE)]
     cache_size: usize,
+
+    /// MoldUDP64 10-byte session identifier (`--transport mold` only).
+    #[arg(long, default_value = DEFAULT_MOLD_SESSION)]
+    mold_session: String,
 }
 
 #[tokio::main]
@@ -121,6 +150,28 @@ async fn main() -> ExitCode {
     }
 }
 
+fn build_source(args: &Args) -> std::io::Result<Box<dyn MessageSource>> {
+    match args.source {
+        SourceKind::Iterator => Ok(Box::new(IteratorSource::from(canonical_session()))),
+        SourceKind::ReplayGlimpse | SourceKind::ReplayRaw => {
+            let path = args.source_path.as_deref().ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "--source-path is required when using replay-glimpse or replay-raw",
+                )
+            })?;
+            let format = match args.source {
+                SourceKind::ReplayGlimpse => CaptureFormat::Glimpse,
+                SourceKind::ReplayRaw => CaptureFormat::RawBodies,
+                SourceKind::Iterator => unreachable!(),
+            };
+            let iter = open_file(path, format)
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
+            Ok(Box::new(ReplayMessageSource { iter }))
+        }
+    }
+}
+
 async fn run(args: Args) -> std::io::Result<()> {
     let bind_addr = args
         .bind
@@ -135,26 +186,8 @@ async fn run(args: Args) -> std::io::Result<()> {
         )
     })?;
 
-    // Construct source based on CLI flag.
-    let source: Box<dyn MessageSource> = match args.source {
-        SourceKind::Iterator => Box::new(IteratorSource::from(canonical_session())),
-        SourceKind::ReplayGlimpse | SourceKind::ReplayRaw => {
-            error!(
-                source = ?args.source,
-                "replay-glimpse / replay-raw require itch-replay (v0.5)"
-            );
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::Unsupported,
-                "replay sources are not available in v0.2 — see itch-replay (v0.5)",
-            ));
-        }
-    };
-
-    // SeqStore — bounded ring keyed by sequence so a re-attaching
-    // subscriber could in principle ask for a retransmit window.
+    let source = build_source(&args)?;
     let store = RingBufferSeqStore::with_capacity(args.cache_size);
-
-    // Demo policy — no warmup.
     let policy = StaticPolicy::empty();
 
     info!(
@@ -180,20 +213,21 @@ async fn run(args: Args) -> std::io::Result<()> {
                 .serve()
                 .await
         }
-        Transport::Mold => Err(mold_publisher_not_available()),
+        Transport::Mold => {
+            let session = session_from_str(&args.mold_session).map_err(|e| {
+                std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
+            })?;
+            let cfg = PublisherConfig::new(addr, session);
+            let publisher = MoldPublisher::bind(cfg)
+                .await
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
+            let handle = publisher.serve(source);
+            handle
+                .await
+                .map_err(|e| std::io::Error::other(format!("mold publisher task failed: {e}")))?
+                .map_err(|e| std::io::Error::other(e.to_string()))
+        }
     }
-}
-
-/// Stub error returned by the `--transport mold` branch until
-/// [issue #25 — `MoldPublisher`](https://github.com/joaquinbejar/itch-rs/issues/25)
-/// lands. Tracking issues #21–#26.
-#[cold]
-fn mold_publisher_not_available() -> std::io::Error {
-    std::io::Error::new(
-        std::io::ErrorKind::Unsupported,
-        "MoldUDP64 publisher is not yet available — tracking issues #25 / #26 \
-         (use `--transport tcp` or `--transport soup` in the meantime)",
-    )
 }
 
 #[cfg(test)]
@@ -225,21 +259,17 @@ mod tests {
         assert!(err.is_err(), "expected parse error for unknown transport");
     }
 
-    #[tokio::test]
-    async fn mold_transport_returns_unsupported_error() {
+    #[test]
+    fn replay_source_without_path_returns_invalid_input() {
         let args = Args {
             bind: Some("127.0.0.1:0".to_string()),
-            transport: Transport::Mold,
-            source: SourceKind::Iterator,
+            transport: Transport::Tcp,
+            source: SourceKind::ReplayGlimpse,
             source_path: None,
             cache_size: 1024,
+            mold_session: DEFAULT_MOLD_SESSION.to_string(),
         };
-        let err = run(args).await.expect_err("mold should error");
-        assert_eq!(err.kind(), std::io::ErrorKind::Unsupported);
-        let msg = err.to_string();
-        assert!(
-            msg.contains("MoldUDP64"),
-            "error message should mention MoldUDP64: {msg}"
-        );
+        let err = build_source(&args).err().expect("missing path should fail");
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
     }
 }

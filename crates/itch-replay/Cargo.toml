@@ -1,25 +1,31 @@
 [package]
 name = "itch-replay"
-version = "0.1.2"
+description = "Streaming .itch capture-file reader and writer (Glimpse & Raw, with transparent .gz/.zst decompression)"
+version = "0.2.0"
 edition.workspace = true
 rust-version = "1.86"
-license = "Apache-2.0"
+license.workspace = true
+repository.workspace = true
 publish = true
 
 [dependencies]
 itch-protocol = { path = "../itch-protocol", version = "1.0" }
 thiserror = { workspace = true }
-tracing = { workspace = true }
 
+flate2 = { version = "1", optional = true }
+zstd = { version = "0.13", optional = true }
 tokio = { workspace = true, features = ["fs", "io-util"], optional = true }
 bytes = { workspace = true, optional = true }
 futures = { workspace = true, optional = true }
 
 [features]
-default = []
+default = ["gzip", "zstd"]
+gzip = ["dep:flate2"]
+zstd = ["dep:zstd"]
 tokio = ["dep:tokio", "dep:bytes", "dep:futures"]
 
 [dev-dependencies]
+tempfile = "3"
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [lints]

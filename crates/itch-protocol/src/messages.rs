@@ -47,6 +47,7 @@ use crate::primitives::{
 /// is a session-level invariant **not** enforced by the codec:
 /// consumers that care can validate the field after decode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Header {
     /// Daily-assigned per-symbol array index.
     pub stock_locate: StockLocate,
@@ -69,6 +70,7 @@ impl Header {
 ///
 /// `Header.stock_locate` is `0` for this message (session-level).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SystemEvent {
     /// Common header.
     pub header: Header,
@@ -116,6 +118,7 @@ impl Default for EventCode {
 /// (`issue_classification`, `issue_subtype`) are space-padded
 /// (`0x20`), matching the spec's right-pad-with-spaces convention.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct StockDirectory {
     /// Common header.
     pub header: Header,
@@ -227,6 +230,7 @@ impl Default for LuldTier {
 /// right-pad-with-spaces convention. The reserved byte's spec
 /// default is also a space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct StockTradingAction {
     /// Common header.
     pub header: Header,
@@ -271,6 +275,7 @@ impl Default for TradingState {
 /// `Y` Reg SHO Short-Sale Price-Test Restriction. Body 19 B
 /// (10 header + 9 payload).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RegShoRestriction {
     /// Common header.
     pub header: Header,
@@ -297,6 +302,7 @@ impl Default for RegShoAction {
 
 /// `L` Market Participant Position. Body 25 B (10 header + 15 payload).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MarketParticipantPosition {
     /// Common header.
     pub header: Header,
@@ -338,6 +344,7 @@ impl Default for MarketParticipantState {
 /// Daily Level 1 / 2 / 3 trigger prices for the Market-Wide Circuit
 /// Breaker. Session-level message — `Header.stock_locate` is `0`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MwcbDeclineLevel {
     /// Common header.
     pub header: Header,
@@ -362,6 +369,7 @@ impl MwcbDeclineLevel {
 ///
 /// Session-level message — `Header.stock_locate` is `0`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MwcbStatus {
     /// Common header.
     pub header: Header,
@@ -388,6 +396,7 @@ impl Default for BreachedLevel {
 ///
 /// Session-level message — `Header.stock_locate` is `0`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct IpoQuotingPeriodUpdate {
     /// Common header.
     pub header: Header,
@@ -428,6 +437,7 @@ impl Default for IpoReleaseQualifier {
 /// | 23          | 8      | `stock`     |
 /// | 31          | 4      | `price`     |
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AddOrder {
     /// Common header.
     pub header: Header,
@@ -474,6 +484,7 @@ impl Default for Side {
 /// | 31          | 4      | `price`       |
 /// | 35          | 4      | `attribution` |
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AddOrderWithMpid {
     /// Common header.
     pub header: Header,
@@ -502,6 +513,7 @@ impl AddOrderWithMpid {
 
 /// `E` Order Executed. Body 30 B (10 header + 20 payload).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OrderExecuted {
     /// Common header.
     pub header: Header,
@@ -527,6 +539,7 @@ impl OrderExecuted {
 /// Same as [`OrderExecuted`] but signals that the execution price
 /// differs from the resting display price (e.g., midpoint, RPI).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OrderExecutedWithPrice {
     /// Common header.
     pub header: Header,
@@ -563,6 +576,7 @@ impl Default for Printable {
 /// Partial cancellation — reduces the displayed shares of the
 /// resting order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OrderCancel {
     /// Common header.
     pub header: Header,
@@ -585,6 +599,7 @@ impl OrderCancel {
 ///
 /// Removes the order from the book entirely.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OrderDelete {
     /// Common header.
     pub header: Header,
@@ -615,6 +630,7 @@ impl OrderDelete {
 /// | 26          | 4      | `shares`             |
 /// | 30          | 4      | `price`              |
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OrderReplace {
     /// Common header.
     pub header: Header,
@@ -647,6 +663,7 @@ impl OrderReplace {
 /// The codec preserves both fields verbatim — consumers should not
 /// rely on their values for sessions after those dates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TradeNonCross {
     /// Common header.
     pub header: Header,
@@ -678,6 +695,7 @@ impl TradeNonCross {
 /// `shares` is a u64 (not [`Shares`]) per spec — auction crosses can
 /// involve quantities beyond the u32 range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CrossTrade {
     /// Common header.
     pub header: Header,
@@ -714,6 +732,7 @@ impl Default for CrossType {
 /// Indicates that a previously-reported execution was broken and
 /// should be removed from downstream tape feeds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BrokenTrade {
     /// Common header.
     pub header: Header,
@@ -749,6 +768,7 @@ impl BrokenTrade {
 /// | 47          | 1      | `cross_type`              |
 /// | 48          | 1      | `price_variation`         |
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Noii {
     /// Common header.
     pub header: Header,
@@ -801,6 +821,7 @@ impl Default for PriceVariation {
 /// NASDAQ's RPI program ceased on 2014-12-31, but pre-cessation
 /// captures still contain this message — the codec preserves it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RetailPriceImprovement {
     /// Common header.
     pub header: Header,
@@ -832,6 +853,8 @@ impl Default for RpiInterestFlag {
 /// coding rules, because new ITCH revisions should surface as
 /// compile errors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "type", rename_all = "snake_case"))]
 pub enum Message {
     /// `S` System Event.
     SystemEvent(SystemEvent),

@@ -1,0 +1,23 @@
+[package]
+name        = "itch-sim"
+description = "Stochastic multi-symbol NASDAQ TotalView-ITCH 5.0 market simulator"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[dependencies]
+itch-protocol = { workspace = true }
+itch-source   = { workspace = true }
+futures       = { workspace = true }
+rand          = "0.9"
+
+[dev-dependencies]
+itch-book     = { path = "../itch-book", version = "0.2.0" }
+
+[lints]
+workspace = true
