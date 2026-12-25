@@ -56,7 +56,7 @@ jobs:
             -- -max_total_time=1800
       - name: Upload crash artifact (only on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-nightly-crash-${{ matrix.target }}
           path: fuzz/artifacts/${{ matrix.target }}/
