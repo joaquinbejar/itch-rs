@@ -13,7 +13,7 @@ itch-protocol = { path = "../itch-protocol", version = "1.0" }
 thiserror = { workspace = true }
 
 flate2 = { version = "1", optional = true }
-zstd = { version = "0.13", optional = true }
+zstd = { version = "0.14", optional = true }
 tokio = { workspace = true, features = ["fs", "io-util"], optional = true }
 bytes = { workspace = true, optional = true }
 futures = { workspace = true, optional = true }
