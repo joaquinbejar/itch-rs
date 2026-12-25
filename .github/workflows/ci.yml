@@ -85,7 +85,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install system deps (librdkafka build)
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev libsasl2-dev
-      - uses: dtolnay/rust-toolchain@1.94
+      - uses: dtolnay/rust-toolchain@1.120
       - uses: Swatinem/rust-cache@v2
       - name: cargo build (MSRV)
         run: cargo build --workspace --all-features
