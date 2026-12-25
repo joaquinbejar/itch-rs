@@ -106,7 +106,7 @@ jobs:
       - name: Generate coverage
         run: cargo tarpaulin --engine llvm --workspace --all-features --out Xml --output-dir coverage
       - name: Upload to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v6
         with:
           files: coverage/cobertura.xml
           fail_ci_if_error: false
