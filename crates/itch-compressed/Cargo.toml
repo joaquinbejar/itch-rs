@@ -28,3 +28,6 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 
 [features]
 default = []
+
+[lints]
+workspace = true

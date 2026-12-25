@@ -70,7 +70,7 @@ use tokio::net::{TcpListener, TcpStream, ToSocketAddrs};
 use tokio_util::codec::{Decoder, Encoder, Framed};
 
 mod server;
-pub use server::{Server, DEFAULT_BROADCAST_CAPACITY};
+pub use server::{DEFAULT_BROADCAST_CAPACITY, Server};
 
 /// Maximum frame size the codec will accept (1 KiB). The largest
 /// ITCH 5.0 message is 50 bytes; this leaves ample headroom for any

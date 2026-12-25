@@ -24,8 +24,8 @@ use std::time::Duration;
 
 use futures::StreamExt;
 use itch_protocol::{
-    enums::Side, messages::Header, AddOrder, MatchNumber, Message, OrderDelete, OrderExecuted,
-    OrderReference, Price4, Shares, Stock, StockLocate, Timestamp, TrackingNumber,
+    AddOrder, MatchNumber, Message, OrderDelete, OrderExecuted, OrderReference, Price4, Shares,
+    Stock, StockLocate, Timestamp, TrackingNumber, enums::Side, messages::Header,
 };
 use itch_source::{
     ChannelSource, MessageSource, RingBufferSeqStore, SeqStore, StaticPolicy, SubscriptionPolicy,

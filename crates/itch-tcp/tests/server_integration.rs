@@ -14,9 +14,9 @@
 use std::time::Duration;
 
 use futures::StreamExt;
-use itch_protocol::{enums::EventCode, messages::SystemEvent, Header, Message};
+use itch_protocol::{Header, Message, enums::EventCode, messages::SystemEvent};
 use itch_source::{ChannelSource, RingBufferSeqStore, StaticPolicy};
-use itch_tcp::{connect, Server};
+use itch_tcp::{Server, connect};
 
 fn fixture(n: u8) -> Message {
     let codes = [

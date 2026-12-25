@@ -36,3 +36,6 @@ integration = []
 [[bench]]
 name = "mold_codec"
 harness = false
+
+[lints]
+workspace = true

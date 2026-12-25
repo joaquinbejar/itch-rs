@@ -41,3 +41,6 @@ tokio-stream = ["dep:tokio", "dep:futures"]
 # bundled vendor file. See `docs/TESTING.md` §10 for the migration
 # path from synthetic-day → public capture.
 vendor-captures = []
+
+[lints]
+workspace = true

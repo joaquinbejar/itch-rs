@@ -39,3 +39,6 @@ integration = []
 [[bench]]
 name = "soup_codec"
 harness = false
+
+[lints]
+workspace = true

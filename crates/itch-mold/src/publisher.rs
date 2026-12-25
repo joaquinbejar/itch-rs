@@ -50,7 +50,7 @@ use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
-use crate::codec::{MessageBlock, MoldPacket, DEFAULT_PACKING_MTU, HEADER_LEN, MAX_BLOCK_LEN};
+use crate::codec::{DEFAULT_PACKING_MTU, HEADER_LEN, MAX_BLOCK_LEN, MessageBlock, MoldPacket};
 use crate::error::MoldError;
 use crate::request_server::{CachedFrame, RingBufferSeqStore};
 
@@ -343,7 +343,7 @@ impl MoldPublisher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codec::{session_from_str, MoldPacketHeader};
+    use crate::codec::{MoldPacketHeader, session_from_str};
     use crate::receiver::MoldStream;
     use crate::{MoldConfig, MoldEvent, MoldPacket};
     use futures::stream::{self, StreamExt};

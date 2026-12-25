@@ -36,7 +36,7 @@ use itch_protocol::Message;
 use rand::RngExt;
 use tokio::net::TcpStream;
 
-use crate::{login_with_timeout, LoginRejectReason, SoupConnection, SoupCredentials, SoupError};
+use crate::{LoginRejectReason, SoupConnection, SoupCredentials, SoupError, login_with_timeout};
 
 /// Default minimum backoff between reconnect attempts.
 pub const DEFAULT_BACKOFF_MIN: Duration = Duration::from_millis(100);
@@ -310,16 +310,16 @@ impl ResilientSoupClient {
                         tracing::error!(?err, "fatal error from soup login; terminating");
                         return Err(err);
                     }
-                    if let Some(max) = self.config.max_attempts {
-                        if self.attempt >= max {
-                            tracing::error!(
-                                attempt = self.attempt,
-                                max,
-                                ?err,
-                                "max_attempts exhausted; terminating"
-                            );
-                            return Err(err);
-                        }
+                    if let Some(max) = self.config.max_attempts
+                        && self.attempt >= max
+                    {
+                        tracing::error!(
+                            attempt = self.attempt,
+                            max,
+                            ?err,
+                            "max_attempts exhausted; terminating"
+                        );
+                        return Err(err);
                     }
 
                     let delay = self.backoff_delay();
@@ -428,9 +428,9 @@ mod tests {
         LoginAccepted, LoginRejectReason, LoginRequest, SoupCodec, SoupCredentials, SoupPacket,
     };
     use futures::{SinkExt, StreamExt};
+    use itch_protocol::EventCode;
     use itch_protocol::messages::{Header, SystemEvent};
     use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
-    use itch_protocol::EventCode;
     use std::sync::Arc;
     use tokio::net::TcpListener;
     use tokio::sync::Mutex;

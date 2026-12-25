@@ -6,7 +6,7 @@
 //! ([`crate::impls::NullSeqStore`],
 //! [`crate::impls::RingBufferSeqStore`]).
 
-use itch_protocol::{enums::EventCode, messages::SystemEvent, Header, Message};
+use itch_protocol::{Header, Message, enums::EventCode, messages::SystemEvent};
 
 use crate::SeqStore;
 

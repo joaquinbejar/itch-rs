@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/itch-protocol",
     "crates/itch-tcp",
@@ -21,8 +21,8 @@ members = [
 
 [workspace.package]
 version       = "0.1.1"
-edition       = "2021"
-rust-version  = "1.86"
+edition       = "2024"
+rust-version  = "1.94"
 license       = "MIT OR Apache-2.0"
 repository    = "https://github.com/joaquinbejar/itch-rs"
 authors       = ["Joaquin Bejar <jb@taunais.com>"]
@@ -48,6 +48,9 @@ itch-compressed  = { path = "crates/itch-compressed",  version = "0.1.0" }
 itch-source      = { path = "crates/itch-source",      version = "0.1.0" }
 itch-conformance = { path = "crates/itch-conformance", version = "0.1.0" }
 itch-book        = { path = "crates/itch-book",        version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
 
 [profile.release]
 lto           = "thin"

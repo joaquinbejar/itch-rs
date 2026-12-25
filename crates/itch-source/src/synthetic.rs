@@ -1,4 +1,4 @@
-use itch_protocol::{enums::*, messages::*, primitives::*, Message};
+use itch_protocol::{Message, enums::*, messages::*, primitives::*};
 
 /// Canonical synthetic session covering all 20 ITCH 5.0 message kinds.
 ///

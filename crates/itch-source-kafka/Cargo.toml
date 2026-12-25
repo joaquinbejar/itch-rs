@@ -24,3 +24,6 @@ tokio = { workspace = true, features = ["rt", "time", "macros", "sync", "rt-mult
 
 [package.metadata.docs.rs]
 all-features = true
+
+[lints]
+workspace = true

@@ -22,8 +22,8 @@ use itch_protocol::messages::{Header, SystemEvent};
 use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
 use itch_protocol::{EventCode, Message};
 use itch_soup::{
-    login_with_timeout, LoginRejectReason, ResilientSoupClient, ResilientSoupConfig,
-    SoupConnection, SoupCredentials, SoupError, SoupServer, SoupSession, StaticAuthenticator,
+    LoginRejectReason, ResilientSoupClient, ResilientSoupConfig, SoupConnection, SoupCredentials,
+    SoupError, SoupServer, SoupSession, StaticAuthenticator, login_with_timeout,
 };
 use itch_source::{ChannelSource, NullSeqStore, RingBufferSeqStore, StaticPolicy};
 use tokio::net::TcpStream;

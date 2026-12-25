@@ -225,10 +225,10 @@ impl SeqStore for RedisSeqStore {
                 .map_err(RedisSeqStoreError::Redis)?;
 
             for key in keys {
-                if let Some(seq_str) = key.rsplit(':').next() {
-                    if let Ok(seq) = seq_str.parse::<u64>() {
-                        earliest = earliest.min(seq);
-                    }
+                if let Some(seq_str) = key.rsplit(':').next()
+                    && let Ok(seq) = seq_str.parse::<u64>()
+                {
+                    earliest = earliest.min(seq);
                 }
             }
 

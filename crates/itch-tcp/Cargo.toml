@@ -23,3 +23,6 @@ tracing       = { workspace = true }
 [dev-dependencies]
 itch-source = { path = "../itch-source", version = "0.1" }
 tokio = { workspace = true, features = ["net", "rt", "macros", "io-util", "time", "test-util"] }
+
+[lints]
+workspace = true

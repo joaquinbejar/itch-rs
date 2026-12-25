@@ -39,7 +39,7 @@ use itch_protocol::Message;
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, Sleep};
 
-use crate::codec::{MoldPacket, MAX_BLOCK_LEN};
+use crate::codec::{MAX_BLOCK_LEN, MoldPacket};
 use crate::error::MoldError;
 use crate::event::MoldEvent;
 
@@ -433,7 +433,7 @@ impl MoldStream {
                 return Err(MoldError::Io(std::io::Error::new(
                     std::io::ErrorKind::Unsupported,
                     "ipv6 multicast not yet supported",
-                )))
+                )));
             }
         };
         let socket = UdpSocket::bind(bind_addr).await?;

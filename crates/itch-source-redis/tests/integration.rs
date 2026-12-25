@@ -19,8 +19,8 @@ use std::time::Duration;
 use itch_protocol::{
     EventCode, Header, Message, StockLocate, SystemEvent, Timestamp, TrackingNumber,
 };
-use itch_source::testing::assert_seq_store_contract;
 use itch_source::SeqStore;
+use itch_source::testing::assert_seq_store_contract;
 use itch_source_redis::{RedisSeqStore, RedisSeqStoreConfig};
 
 const REDIS_ENV: &str = "ITCH_REDIS_URL";

@@ -53,8 +53,8 @@ use tokio_util::codec::{Decoder, Encoder};
 
 mod connection;
 pub use connection::{
-    login, login_with_timeout, SoupConnection, SoupCredentials, DEFAULT_LOGIN_TIMEOUT,
-    DEFAULT_SEND_TIMEOUT,
+    DEFAULT_LOGIN_TIMEOUT, DEFAULT_SEND_TIMEOUT, SoupConnection, SoupCredentials, login,
+    login_with_timeout,
 };
 
 mod heartbeat;
@@ -62,14 +62,14 @@ pub use heartbeat::{HeartbeatConfig, InboundHeartbeat, OutboundHeartbeat};
 
 mod resilient;
 pub use resilient::{
-    ResilientSoupClient, ResilientSoupConfig, DEFAULT_BACKOFF_MAX, DEFAULT_BACKOFF_MIN,
-    DEFAULT_RESILIENT_LOGIN_TIMEOUT,
+    DEFAULT_BACKOFF_MAX, DEFAULT_BACKOFF_MIN, DEFAULT_RESILIENT_LOGIN_TIMEOUT, ResilientSoupClient,
+    ResilientSoupConfig,
 };
 
 mod server;
 pub use server::{
-    AllowAllAuthenticator, Authenticator, SoupServer, SoupSession, StaticAuthenticator,
-    DEFAULT_BROADCAST_CAPACITY, DEFAULT_SHUTDOWN_GRACE, DEFAULT_UNSEQUENCED_INBOX_CAPACITY,
+    AllowAllAuthenticator, Authenticator, DEFAULT_BROADCAST_CAPACITY, DEFAULT_SHUTDOWN_GRACE,
+    DEFAULT_UNSEQUENCED_INBOX_CAPACITY, SoupServer, SoupSession, StaticAuthenticator,
 };
 
 /// Maximum total wire bytes the codec will accept for a single

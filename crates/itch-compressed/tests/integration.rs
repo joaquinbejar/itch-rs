@@ -37,7 +37,7 @@ use std::time::Duration;
 use futures::sink::SinkExt;
 use futures::stream::StreamExt;
 use itch_compressed::{
-    compress_messages, CompressedError, CompressedSoupConnection, ResilientCompressedSoupClient,
+    CompressedError, CompressedSoupConnection, ResilientCompressedSoupClient, compress_messages,
 };
 use itch_protocol::messages::{Header, SystemEvent};
 use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
@@ -361,11 +361,7 @@ async fn scripted_server_with_resume(
             // Second connection: client must request the resume
             // sequence we expect (51).
             let assigned_seq = if conn_idx == 0 {
-                if requested_seq == 0 {
-                    1
-                } else {
-                    requested_seq
-                }
+                if requested_seq == 0 { 1 } else { requested_seq }
             } else {
                 assert_eq!(
                     requested_seq,

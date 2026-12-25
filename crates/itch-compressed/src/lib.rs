@@ -675,16 +675,16 @@ impl ResilientCompressedSoupClient {
                         tracing::error!(?err, "fatal error from compressed login; terminating");
                         return Err(err);
                     }
-                    if let Some(max) = self.config.max_attempts {
-                        if self.attempt >= max {
-                            tracing::error!(
-                                attempt = self.attempt,
-                                max,
-                                ?err,
-                                "max_attempts exhausted; terminating"
-                            );
-                            return Err(err);
-                        }
+                    if let Some(max) = self.config.max_attempts
+                        && self.attempt >= max
+                    {
+                        tracing::error!(
+                            attempt = self.attempt,
+                            max,
+                            ?err,
+                            "max_attempts exhausted; terminating"
+                        );
+                        return Err(err);
                     }
 
                     let delay = self.backoff_delay();
@@ -839,9 +839,9 @@ pub fn decompress_messages(compressed: &[u8]) -> Result<Vec<Message>, Compressed
 #[cfg(test)]
 mod tests {
     use super::*;
+    use itch_protocol::EventCode;
     use itch_protocol::messages::{Header, SystemEvent};
     use itch_protocol::primitives::{StockLocate, Timestamp, TrackingNumber};
-    use itch_protocol::EventCode;
 
     fn sample_message(ts: u64) -> Message {
         Message::SystemEvent(SystemEvent {
